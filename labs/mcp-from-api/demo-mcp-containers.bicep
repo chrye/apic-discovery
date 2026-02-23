@@ -25,6 +25,9 @@ param apicLocation string = resourceGroup().location
 @description('API Center name prefix')
 param apicServiceNamePrefix string = 'apic'
 
+@description('API Center SKU')
+param apicSku string = 'Standard'
+
 @description('Container images — set to the ACR image tags after building')
 param weatherImage string = 'weather-mcp:latest'
 param catalogImage string = 'catalog-mcp:latest'
@@ -82,6 +85,7 @@ module apicModule '../../modules/apic/v1/apic.bicep' = {
   params: {
     apicServiceName: '${apicServiceNamePrefix}-${resourceSuffix}'
     location: apicLocation
+    apicsku: apicSku
   }
 }
 

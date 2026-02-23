@@ -15,6 +15,7 @@ param apimSubscriptionsConfig array = []
 param apimLocation string = resourceGroup().location
 param apicLocation string = resourceGroup().location
 param apicServiceNamePrefix string = 'apic'
+param apicSku string = 'Standard'
 
 // ------------------
 //    VARIABLES
@@ -59,6 +60,7 @@ module apicModule '../../modules/apic/v1/apic.bicep' = {
   params: {
     apicServiceName: '${apicServiceNamePrefix}-${resourceSuffix}'
     location: apicLocation
+    apicsku: apicSku
   }
 }
 
