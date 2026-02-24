@@ -222,7 +222,8 @@
 
     async function discoverMCPServer(name, path, baseUrl) {
         try {
-            const mcpUrl = `${baseUrl}/mcp`;
+            // APIM backend already maps to the container's /mcp path
+            const mcpUrl = baseUrl;
             // Initialize
             const initResp = await callMCP(mcpUrl, 'initialize', {
                 protocolVersion: '2025-03-26',
@@ -233,7 +234,7 @@
             const toolsResp = await callMCP(mcpUrl, 'tools/list', {});
             const tools = toolsResp?.result?.tools || [];
 
-            state.mcpServers.push({ name, path, url: mcpUrl, tools });
+            state.mcpServers.push({ name, path, url: baseUrl, tools });
             addSystemMessage(`Found MCP server: <strong>${name}</strong> with ${tools.length} tool(s)`, 'mcp');
         } catch (e) {
             addSystemMessage(`Could not reach MCP server at ${path}: ${e.message}`, 'error');
