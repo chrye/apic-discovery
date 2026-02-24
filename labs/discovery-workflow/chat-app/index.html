@@ -222,20 +222,58 @@
 
     async function discoverMCPServer(name, path, baseUrl) {
         try {
-            // APIM backend already maps to the container's /mcp path
             const mcpUrl = baseUrl;
-            // Initialize
-            const initResp = await callMCP(mcpUrl, 'initialize', {
-                protocolVersion: '2025-03-26',
-                capabilities: {},
-                clientInfo: { name: 'discovery-chat', version: '1.0' }
-            });
-            // List tools
-            const toolsResp = await callMCP(mcpUrl, 'tools/list', {});
-            const tools = toolsResp?.result?.tools || [];
+            const hdrs = { 'Content-Type': 'application/json', 'Accept': 'text/event-stream, application/json' };
 
-            state.mcpServers.push({ name, path, url: baseUrl, tools });
-            addSystemMessage(`Found MCP server: <strong>${name}</strong> with ${tools.length} tool(s)`, 'mcp');
+            // Step 1: Send initialize POST — headers arrive before body is consumed
+            const initResp = await fetch(mcpUrl, {
+                method: 'POST', headers: hdrs,
+                body: JSON.stringify({ jsonrpc: '2.0', id: String(Date.now()), method: 'initialize',
+                    params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'discovery-chat', version: '1.0' } }
+                })
+            });
+            const sessionId = initResp.headers.get('mcp-session-id');
+            if (sessionId) _mcpSessions[mcpUrl] = sessionId;
+
+            // Step 2: Fire tools/list IMMEDIATELY (before consuming init body — keeps SSE stream alive)
+            const toolsFetch = fetch(mcpUrl, {
+                method: 'POST',
+                headers: { ...hdrs, ...(sessionId ? { 'Mcp-Session-Id': sessionId } : {}) },
+                body: JSON.stringify({ jsonrpc: '2.0', id: String(Date.now() + 1), method: 'tools/list', params: {} })
+            });
+
+            // Step 3: Consume both responses in parallel
+            const [toolsResp, _initBody] = await Promise.all([toolsFetch, initResp.text()]);
+            const toolsText = await toolsResp.text();
+
+            // Step 4: Parse tools from SSE or JSON
+            let tools = [];
+            let errorMsg = null;
+            const ct = toolsResp.headers.get('content-type') || '';
+            if (ct.includes('text/event-stream')) {
+                for (const line of toolsText.split('\n')) {
+                    if (line.startsWith('data: ')) {
+                        try {
+                            const d = JSON.parse(line.slice(6));
+                            if (d?.result?.tools) tools = d.result.tools;
+                            if (d?.error) errorMsg = d.error.message;
+                        } catch {}
+                    }
+                }
+            } else {
+                try {
+                    const d = JSON.parse(toolsText);
+                    if (d?.result?.tools) tools = d.result.tools;
+                    if (d?.error) errorMsg = d.error.message;
+                } catch {}
+            }
+
+            state.mcpServers.push({ name, path, url: mcpUrl, tools });
+            if (errorMsg) {
+                addSystemMessage(`Found MCP server: <strong>${name}</strong> — tools/list error: ${errorMsg} (session: ${sessionId ? sessionId.slice(0,8)+'...' : 'none'})`, 'mcp');
+            } else {
+                addSystemMessage(`Found MCP server: <strong>${name}</strong> with ${tools.length} tool(s)`, 'mcp');
+            }
         } catch (e) {
             addSystemMessage(`Could not reach MCP server at ${path}: ${e.message}`, 'error');
         }
@@ -256,6 +294,45 @@
 
     // ─── MCP Protocol ───
     const _mcpSessions = {};  // url -> Mcp-Session-Id
+
+    // Sends initialize + method call concurrently to avoid session expiry between requests
+    async function callMCPWithSession(url, method, params) {
+        const hdrs = { 'Content-Type': 'application/json', 'Accept': 'text/event-stream, application/json' };
+        // Step 1: initialize (get headers, keep body stream open)
+        const initResp = await fetch(url, {
+            method: 'POST', headers: hdrs,
+            body: JSON.stringify({ jsonrpc: '2.0', id: String(Date.now()), method: 'initialize',
+                params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'discovery-chat', version: '1.0' } }
+            })
+        });
+        const sessionId = initResp.headers.get('mcp-session-id');
+        if (sessionId) _mcpSessions[url] = sessionId;
+        // Step 2: fire actual call BEFORE consuming init body
+        const callBody = { jsonrpc: '2.0', id: String(Date.now() + 1), method };
+        if (params) callBody.params = params;
+        const callFetch = fetch(url, {
+            method: 'POST',
+            headers: { ...hdrs, ...(sessionId ? { 'Mcp-Session-Id': sessionId } : {}) },
+            body: JSON.stringify(callBody)
+        });
+        const [callResp, _initDiscard] = await Promise.all([callFetch, initResp.text()]);
+        return await parseMCPResponse(callResp);
+    }
+
+    async function parseMCPResponse(resp) {
+        const contentType = resp.headers.get('content-type') || '';
+        if (contentType.includes('text/event-stream')) {
+            const text = await resp.text();
+            for (const line of text.split('\n')) {
+                if (line.startsWith('data: ')) {
+                    try { return JSON.parse(line.slice(6)); } catch {}
+                }
+            }
+            return null;
+        } else {
+            return await resp.json();
+        }
+    }
 
     async function callMCP(url, method, params) {
         const body = { jsonrpc: '2.0', id: String(Date.now()), method };
@@ -336,12 +413,12 @@
         const { server, tool } = state.selected;
         setStatus('loading', `Calling ${tool.name}...`);
 
-        // Build arguments from the tool's inputSchema
         const args = buildMCPArgs(tool, text);
         const request = { jsonrpc: '2.0', id: String(Date.now()), method: 'tools/call', params: { name: tool.name, arguments: args } };
         
         try {
-            const response = await callMCP(server.url, 'tools/call', { name: tool.name, arguments: args });
+            // Re-initialize session, then call tool concurrently (session-safe pattern)
+            const response = await callMCPWithSession(server.url, 'tools/call', { name: tool.name, arguments: args });
             const result = response?.result?.content?.[0]?.text || JSON.stringify(response?.result || response, null, 2);
             addSystemMessage(result, 'mcp', { request, response });
             setStatus('connected', 'Ready');
