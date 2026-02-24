@@ -232,6 +232,13 @@
                     params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'discovery-chat', version: '1.0' } }
                 })
             });
+
+            // Check init response status
+            if (!initResp.ok) {
+                addSystemMessage(`MCP server <strong>${name}</strong>: init failed (HTTP ${initResp.status} at ${mcpUrl})`, 'error');
+                return;
+            }
+
             const sessionId = initResp.headers.get('mcp-session-id');
             if (sessionId) _mcpSessions[mcpUrl] = sessionId;
 
@@ -244,6 +251,13 @@
 
             // Step 3: Consume both responses in parallel
             const [toolsResp, _initBody] = await Promise.all([toolsFetch, initResp.text()]);
+
+            if (!toolsResp.ok) {
+                addSystemMessage(`MCP server <strong>${name}</strong>: tools/list failed (HTTP ${toolsResp.status}, session: ${sessionId || 'none'})`, 'error');
+                state.mcpServers.push({ name, path, url: mcpUrl, tools: [] });
+                return;
+            }
+
             const toolsText = await toolsResp.text();
 
             // Step 4: Parse tools from SSE or JSON
