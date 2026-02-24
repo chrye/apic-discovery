@@ -255,15 +255,28 @@
     }
 
     // ─── MCP Protocol ───
+    const _mcpSessions = {};  // url -> Mcp-Session-Id
+
     async function callMCP(url, method, params) {
         const body = { jsonrpc: '2.0', id: String(Date.now()), method };
         if (params) body.params = params;
 
+        const headers = { 'Content-Type': 'application/json', 'Accept': 'text/event-stream, application/json' };
+        if (_mcpSessions[url]) {
+            headers['Mcp-Session-Id'] = _mcpSessions[url];
+        }
+
         const resp = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream, application/json' },
+            headers,
             body: JSON.stringify(body)
         });
+
+        // Track session ID from response
+        const sessionId = resp.headers.get('mcp-session-id');
+        if (sessionId) {
+            _mcpSessions[url] = sessionId;
+        }
 
         const contentType = resp.headers.get('content-type') || '';
         if (contentType.includes('text/event-stream')) {
