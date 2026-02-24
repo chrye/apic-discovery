@@ -3,9 +3,7 @@
         <base />
     </inbound>
     <backend>
-        <!-- Explicit forward-request for MCP-type APIs: buffer the JSON-RPC body
-             before forwarding to avoid streaming issues with browser CORS requests -->
-        <forward-request timeout="120" buffer-request-body="true" />
+        <base />
     </backend>
     <outbound>
         <base />

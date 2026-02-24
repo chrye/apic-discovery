@@ -6,35 +6,22 @@ resource apim 'Microsoft.ApiManagement/service@2024-06-01-preview' existing = {
   name: apimServiceName
 }
 
-resource mcpBackend 'Microsoft.ApiManagement/service/backends@2024-06-01-preview' ={
-  parent: apim
-  name: '${MCPPath}-mcp-backend'
-  properties: {
-    protocol: 'http'
-    url: '${MCPServiceURL}/mcp'
-    tls: {
-      validateCertificateChain: true
-      validateCertificateName: true
-    }
-    type: 'Single'
-  }  
-}
+// NOTE: Using REST-type API instead of MCP-type to avoid APIM's passThroughMcp
+// ProtocolViolation (Content length mismatch) bug with SSE responses from browser CORS requests.
+// MCP is just HTTP POST with JSON-RPC body — a REST proxy works identically.
 
 resource mcp 'Microsoft.ApiManagement/service/apis@2024-06-01-preview' = {
   parent: apim
   name: '${MCPPath}-mcp-tools'
   properties: {
     displayName: '${MCPPath} MCP Tools'
-    type: 'mcp'
+    type: 'http'
     subscriptionRequired: false
-    backendId: mcpBackend.name
+    serviceUrl: '${MCPServiceURL}/mcp'
     path: MCPPath
     protocols: [
       'https'
     ]
-    mcpProperties:{
-      transportType: 'streamable'
-    }
     authenticationSettings: {
       oAuth2AuthenticationSettings: []
       openidAuthenticationSettings: []
@@ -44,6 +31,16 @@ resource mcp 'Microsoft.ApiManagement/service/apis@2024-06-01-preview' = {
       query: 'subscription-key'
     }
     isCurrent: true
+  }
+}
+
+resource mcpPostOp 'Microsoft.ApiManagement/service/apis/operations@2024-06-01-preview' = {
+  parent: mcp
+  name: 'mcp-post'
+  properties: {
+    displayName: 'MCP POST'
+    method: 'POST'
+    urlTemplate: '/'
   }
 }
 
