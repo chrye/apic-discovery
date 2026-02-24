@@ -235,7 +235,9 @@
 
             // Check init response status
             if (!initResp.ok) {
-                addSystemMessage(`MCP server <strong>${name}</strong>: init failed (HTTP ${initResp.status} at ${mcpUrl})`, 'error');
+                let errBody = '';
+                try { errBody = await initResp.text(); } catch {}
+                addSystemMessage(`MCP server <strong>${name}</strong>: init failed (HTTP ${initResp.status} at ${mcpUrl})<br><small>${errBody.substring(0, 300)}</small>`, 'error');
                 return;
             }
 
@@ -253,7 +255,9 @@
             const [toolsResp, _initBody] = await Promise.all([toolsFetch, initResp.text()]);
 
             if (!toolsResp.ok) {
-                addSystemMessage(`MCP server <strong>${name}</strong>: tools/list failed (HTTP ${toolsResp.status}, session: ${sessionId || 'none'})`, 'error');
+                let errBody = '';
+                try { errBody = await toolsResp.text(); } catch {}
+                addSystemMessage(`MCP server <strong>${name}</strong>: tools/list failed (HTTP ${toolsResp.status}, session: ${sessionId || 'none'})<br><small>${errBody.substring(0, 300)}</small>`, 'error');
                 state.mcpServers.push({ name, path, url: mcpUrl, tools: [] });
                 return;
             }
