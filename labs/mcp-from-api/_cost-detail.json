@@ -1,0 +1,27 @@
+{
+  "dataset": {
+    "aggregation": {
+      "totalCost": {
+        "name": "Cost",
+        "function": "Sum"
+      }
+    },
+    "grouping": [
+      {
+        "type": "Dimension",
+        "name": "ResourceGroup"
+      },
+      {
+        "type": "Dimension",
+        "name": "MeterCategory"
+      }
+    ],
+    "granularity": "None"
+  },
+  "type": "ActualCost",
+  "timePeriod": {
+    "to": "2026-02-16T23:59:59Z",
+    "from": "2026-02-16T00:00:00Z"
+  },
+  "timeframe": "Custom"
+}

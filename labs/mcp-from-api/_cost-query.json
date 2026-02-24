@@ -1,0 +1,39 @@
+{
+  "timePeriod": {
+    "to": "2026-02-23T23:59:59Z",
+    "from": "2026-02-20T00:00:00Z"
+  },
+  "type": "ActualCost",
+  "dataset": {
+    "granularity": "Daily",
+    "filter": {
+      "dimensions": {
+        "operator": "In",
+        "name": "ResourceGroup",
+        "values": [
+          "rg-lab-apic-central-4",
+          "rg-lab-mcp-demo-prod-4",
+          "rg-lab-mcp-containers-prod-4",
+          "rg-lab-a2a-demo-prod-4"
+        ]
+      }
+    },
+    "grouping": [
+      {
+        "name": "ResourceGroup",
+        "type": "Dimension"
+      },
+      {
+        "name": "ServiceName",
+        "type": "Dimension"
+      }
+    ],
+    "aggregation": {
+      "totalCost": {
+        "name": "Cost",
+        "function": "Sum"
+      }
+    }
+  },
+  "timeframe": "Custom"
+}
