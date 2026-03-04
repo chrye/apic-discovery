@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discovery Orchestrator</title>
+    <style>
+        :root {
+            --primary: #0078d4;
+            --primary-dark: #005a9e;
+            --bg: #f3f2f1;
+            --surface: #ffffff;
+            --border: #edebe9;
+            --text: #323130;
+            --text-light: #605e5c;
+            --success: #107c10;
+            --mcp-color: #0078d4;
+            --accent: #8764b8;
+            --error: #d13438;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+
+        .header { background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .header .subtitle { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .tool-count { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+
+        .main { flex: 1; display: flex; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar { width: 300px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; }
+        .sidebar h2 { font-size: 13px; font-weight: 600; padding: 16px 16px 8px; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; }
+        .sidebar-section { padding: 0 12px 12px; }
+
+        .tool-card { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; transition: all 0.15s; }
+        .tool-card:hover { border-color: var(--primary); box-shadow: 0 1px 4px rgba(0,120,212,0.15); }
+        .tool-name { font-size: 13px; font-weight: 600; color: var(--primary); }
+        .tool-server { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+        .tool-desc { font-size: 12px; color: var(--text); margin-top: 4px; }
+        .tool-params { font-size: 11px; color: var(--text-light); margin-top: 4px; font-family: 'Cascadia Code', monospace; }
+
+        .info-box { margin: 8px 12px; padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.5; }
+        .info-box.how { background: rgba(0,120,212,0.06); border: 1px solid rgba(0,120,212,0.15); color: var(--text); }
+        .info-box.how strong { color: var(--primary); }
+
+        /* Chat */
+        .chat { flex: 1; display: flex; flex-direction: column; }
+        .messages { flex: 1; overflow-y: auto; padding: 20px; }
+
+        .message { margin-bottom: 16px; max-width: 85%; animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+        .message.user { margin-left: auto; }
+        .message.assistant { margin-right: auto; }
+
+        .message-bubble { padding: 12px 16px; border-radius: 14px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+        .user .message-bubble { background: var(--primary); color: white; border-bottom-right-radius: 4px; }
+        .assistant .message-bubble { background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+        .message-meta { font-size: 11px; color: var(--text-light); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+
+        /* Trace */
+        .trace { margin-top: 8px; }
+        .trace-toggle { font-size: 11px; color: var(--primary); cursor: pointer; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px; }
+        .trace-body { display: none; margin-top: 8px; border-radius: 8px; overflow: hidden; }
+        .trace-body.show { display: block; }
+        .trace-step { padding: 8px 12px; font-size: 12px; border-left: 3px solid var(--primary); margin-bottom: 4px; background: rgba(0,120,212,0.03); }
+        .trace-step.call { border-left-color: var(--primary); }
+        .trace-step.result { border-left-color: var(--success); }
+        .trace-label { font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; }
+        .trace-label.call { color: var(--primary); }
+        .trace-label.result { color: var(--success); }
+        .trace-detail { font-family: 'Cascadia Code', monospace; font-size: 11px; margin-top: 4px; color: var(--text-light); white-space: pre-wrap; max-height: 200px; overflow-y: auto; }
+
+        /* Thinking indicator */
+        .thinking { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+        .thinking-dots { display: flex; gap: 4px; }
+        .thinking-dots span { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; animation: bounce 1.4s infinite ease-in-out; }
+        .thinking-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .thinking-dots span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+        .thinking-text { font-size: 13px; color: var(--text-light); }
+
+        /* Input */
+        .chat-input { padding: 16px 20px; border-top: 1px solid var(--border); background: var(--surface); display: flex; gap: 8px; }
+        .chat-input input { flex: 1; padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; transition: border-color 0.15s; }
+        .chat-input input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(0,120,212,0.15); }
+        .btn { padding: 10px 20px; border: none; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600; transition: all 0.15s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
+        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-light); }
+        .btn-ghost:hover { background: rgba(0,0,0,0.03); }
+
+        /* Empty state */
+        .empty { text-align: center; padding: 80px 20px; color: var(--text-light); }
+        .empty h3 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
+        .empty p { font-size: 13px; max-width: 400px; margin: 0 auto; line-height: 1.6; }
+        .empty .examples { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+        .example-btn { padding: 8px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; font-size: 13px; transition: all 0.15s; color: var(--primary); }
+        .example-btn:hover { border-color: var(--primary); background: rgba(0,120,212,0.04); }
+        /* Selection option cards */
+        .options-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .option-card { padding: 10px 16px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; transition: all 0.15s; max-width: 260px; }
+        .option-card:hover { border-color: var(--primary); background: rgba(0,120,212,0.06); box-shadow: 0 2px 8px rgba(0,120,212,0.10); }
+        .option-card .opt-label { font-weight: 600; font-size: 13px; color: var(--primary); }
+        .option-card .opt-desc { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+        .option-card .opt-kind { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px; background: rgba(0,120,212,0.08); color: var(--primary); margin-top: 4px; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>Discovery Orchestrator</h1>
+            <div class="subtitle">APIC-first dynamic discovery & invocation of MCP tools</div>
+        </div>
+        <div class="header-right">
+            <span class="tool-count" id="tool-count">0 tools</span>
+            <button class="btn btn-sm btn-ghost" style="color:white;border-color:rgba(255,255,255,0.3)" onclick="refreshCatalog()">↻ Refresh</button>
+            <button class="btn btn-sm btn-ghost" style="color:white;border-color:rgba(255,255,255,0.3)" onclick="resetChat()">New Chat</button>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="sidebar">
+            <h2>How it works</h2>
+            <div class="info-box how">
+                <strong>1.</strong> APIs are live-discovered from <strong>Azure API Center</strong> (phone book)<br>
+                <strong>2.</strong> MCP tools are initialized via <strong>APIM gateway</strong><br>
+                <strong>3.</strong> You ask a question in natural language<br>
+                <strong>4.</strong> The LLM decides which tools to call (or searches APIC)<br>
+                <strong>5.</strong> If multiple APIs match, you select which to use<br>
+                <strong>6.</strong> Results are returned in a friendly response
+            </div>
+
+            <h2>Discovered Tools</h2>
+            <div class="sidebar-section" id="tools-list">
+                <div style="color:var(--text-light);font-size:12px">Loading...</div>
+            </div>
+        </div>
+
+        <div class="chat">
+            <div class="messages" id="messages">
+                <div class="empty" id="empty-state">
+                    <h3>Ask me anything</h3>
+                    <p>I can discover and use MCP tools registered in Azure API Center to answer your questions dynamically.</p>
+                    <div class="examples">
+                        <button class="example-btn" onclick="askExample(this)">What's the weather in London?</button>
+                        <button class="example-btn" onclick="askExample(this)">Search for laptops in the product catalog</button>
+                        <button class="example-btn" onclick="askExample(this)">What APIs are available?</button>
+                        <button class="example-btn" onclick="askExample(this)">Check stock for product PROD-001</button>
+                        <button class="example-btn" onclick="askExample(this)">List cities in Canada</button>
+                    </div>
+                </div>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="user-input" placeholder="Ask about weather, products, or anything else..."
+                       onkeypress="if(event.key==='Enter') sendMessage()" />
+                <button class="btn btn-primary" onclick="sendMessage()" id="btn-send">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ─── Load discovered tools ───
+    async function loadTools() {
+        try {
+            const resp = await fetch('/tools');
+            const data = await resp.json();
+            const tools = data.tools || [];
+            document.getElementById('tool-count').textContent = `${tools.length} tools`;
+
+            const container = document.getElementById('tools-list');
+            if (tools.length === 0) {
+                container.innerHTML = '<div style="color:var(--text-light);font-size:12px">No tools discovered</div>';
+                return;
+            }
+            container.innerHTML = tools.map(t => `
+                <div class="tool-card">
+                    <div class="tool-name">${t.name}</div>
+                    <div class="tool-server">from ${t.server}</div>
+                    <div class="tool-desc">${t.description}</div>
+                    <div class="tool-params">params: ${Object.keys(t.parameters).join(', ') || 'none'}</div>
+                </div>
+            `).join('');
+
+            // Also show health info
+            const healthResp = await fetch('/health');
+            const health = await healthResp.json();
+            if (health.apis_in_catalog) {
+                document.getElementById('tool-count').textContent =
+                    `${tools.length} tools · ${health.apis_in_catalog} APIs`;
+            }
+        } catch (e) {
+            document.getElementById('tools-list').innerHTML =
+                '<div style="color:var(--error);font-size:12px">Failed to load tools</div>';
+        }
+    }
+
+    // ─── Refresh from APIC ───
+    async function refreshCatalog() {
+        try {
+            const resp = await fetch('/refresh', { method: 'POST' });
+            const data = await resp.json();
+            loadTools();
+        } catch (e) {
+            console.error('Refresh failed:', e);
+        }
+    }
+
+    // ─── Chat ───
+    async function sendMessage() {
+        const input = document.getElementById('user-input');
+        const text = input.value.trim();
+        if (!text) return;
+
+        addMessage(text, 'user');
+        input.value = '';
+        input.disabled = true;
+        document.getElementById('btn-send').disabled = true;
+
+        // Show thinking indicator
+        const thinkingEl = addThinking();
+
+        try {
+            const resp = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            });
+            const data = await resp.json();
+            thinkingEl.remove();
+            addAssistantMessage(data.response, data.trace || [], data.options || []);
+        } catch (e) {
+            thinkingEl.remove();
+            addMessage(`Error: ${e.message}`, 'assistant');
+        }
+
+        input.disabled = false;
+        document.getElementById('btn-send').disabled = false;
+        input.focus();
+    }
+
+    function askExample(btn) {
+        document.getElementById('user-input').value = btn.textContent;
+        sendMessage();
+    }
+
+    function addMessage(text, role) {
+        document.getElementById('empty-state')?.remove();
+        const div = document.createElement('div');
+        div.className = `message ${role}`;
+        div.innerHTML = `<div class="message-bubble">${escapeHtml(text)}</div>`;
+        document.getElementById('messages').appendChild(div);
+        scrollToBottom();
+    }
+
+    function addAssistantMessage(text, trace, options) {
+        document.getElementById('empty-state')?.remove();
+        const div = document.createElement('div');
+        div.className = 'message assistant';
+
+        let traceHtml = '';
+        if (trace.length > 0) {
+            const traceId = 'trace-' + Date.now();
+            const stepsHtml = trace.map(step => {
+                if (step.step === 'tool_call') {
+                    return `<div class="trace-step call">
+                        <div class="trace-label call">${step.tool === 'search_apic' ? 'APIC SEARCH' : 'MCP TOOL CALL'} → ${step.tool}</div>
+                        <div class="trace-detail">Server: ${step.server}\nURL: ${step.mcp_url}\nArgs: ${JSON.stringify(step.arguments, null, 2)}</div>
+                    </div>`;
+                } else if (step.step === 'tool_result') {
+                    return `<div class="trace-step result">
+                        <div class="trace-label result">RESULT ← ${step.tool}</div>
+                        <div class="trace-detail">${escapeHtml(step.result)}</div>
+                    </div>`;
+                }
+                return '';
+            }).join('');
+
+            traceHtml = `<div class="trace">
+                <span class="trace-toggle" onclick="document.getElementById('${traceId}').classList.toggle('show')">
+                    ▸ Show ${trace.filter(t => t.step === 'tool_call').length} tool call(s)
+                </span>
+                <div class="trace-body" id="${traceId}">${stepsHtml}</div>
+            </div>`;
+        }
+
+        // Render selection options as clickable cards
+        let optionsHtml = '';
+        if (options && options.length > 0) {
+            optionsHtml = `<div class="options-row">` +
+                options.map(opt => `
+                    <div class="option-card" onclick="selectOption('${escapeHtml(opt.label)}')">
+                        <div class="opt-label">${escapeHtml(opt.label)}</div>
+                        ${opt.description ? `<div class="opt-desc">${escapeHtml(opt.description)}</div>` : ''}
+                        ${opt.kind ? `<div class="opt-kind">${opt.kind.toUpperCase()}</div>` : ''}
+                    </div>
+                `).join('') + `</div>`;
+        }
+
+        div.innerHTML = `
+            <div class="message-bubble">${formatResponse(text)}</div>
+            ${optionsHtml}
+            <div class="message-meta">
+                ${trace.length > 0 ? '<span style="color:var(--primary);font-weight:600">via ' + (trace.some(t=>t.tool==='search_apic') ? 'APIC' : 'MCP') + '</span> · ' : ''}
+                ${new Date().toLocaleTimeString()}
+            </div>
+            ${traceHtml}`;
+        document.getElementById('messages').appendChild(div);
+        scrollToBottom();
+    }
+
+    function selectOption(label) {
+        document.getElementById('user-input').value = `Tell me more about ${label}`;
+        sendMessage();
+    }
+
+    function addThinking() {
+        const div = document.createElement('div');
+        div.className = 'message assistant';
+        div.innerHTML = `<div class="message-bubble">
+            <div class="thinking">
+                <div class="thinking-dots"><span></span><span></span><span></span></div>
+                <span class="thinking-text">Discovering tools & thinking...</span>
+            </div>
+        </div>`;
+        document.getElementById('messages').appendChild(div);
+        scrollToBottom();
+        return div;
+    }
+
+    async function resetChat() {
+        await fetch('/reset', { method: 'POST' });
+        document.getElementById('messages').innerHTML = `
+            <div class="empty" id="empty-state">
+                <h3>Ask me anything</h3>
+                <p>I can discover and use MCP tools registered in Azure API Center.</p>
+                <div class="examples">
+                    <button class="example-btn" onclick="askExample(this)">What's the weather in London?</button>
+                    <button class="example-btn" onclick="askExample(this)">List cities in Canada</button>
+                    <button class="example-btn" onclick="askExample(this)">Search for laptops in the product catalog</button>
+                </div>
+            </div>`;
+    }
+
+    function formatResponse(text) {
+        // Basic markdown-like formatting
+        return escapeHtml(text)
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n/g, '<br>');
+    }
+
+    function escapeHtml(s) {
+        return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function scrollToBottom() {
+        const el = document.getElementById('messages');
+        el.scrollTop = el.scrollHeight;
+    }
+
+    // Init
+    loadTools();
+    </script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Center Discovery Hub</title>
+    <style>
+        :root { --primary: #0078d4; --primary-dark: #005a9e; --accent: #8764b8; --bg: #f3f2f1; --surface: #fff; --border: #edebe9; --text: #323130; --text-light: #605e5c; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+        .hero { background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; padding: 48px 24px; text-align: center; }
+        .hero h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+        .hero p { font-size: 16px; opacity: 0.9; max-width: 600px; margin: 0 auto; }
+        .container { max-width: 900px; margin: -40px auto 40px; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .card { background: var(--surface); border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+        .card-accent { height: 6px; }
+        .card-accent.mcp { background: var(--primary); }
+        .card-accent.llm { background: linear-gradient(90deg, var(--primary), var(--accent)); }
+        .card-body { padding: 24px; flex: 1; }
+        .card-body h2 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+        .card-body p { font-size: 14px; color: var(--text-light); line-height: 1.5; margin-bottom: 16px; }
+        .card-badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .badge-mcp { background: #e8f0fe; color: var(--primary); }
+        .badge-llm { background: #f3eef8; color: var(--accent); }
+        .card-features { padding: 0 24px 24px; }
+        .card-features li { font-size: 13px; color: var(--text-light); padding: 3px 0; list-style: none; }
+        .card-features li::before { content: "→ "; color: var(--primary); font-weight: bold; }
+        .footer { text-align: center; padding: 24px; color: var(--text-light); font-size: 12px; }
+        .footer a { color: var(--primary); text-decoration: none; }
+        @media (max-width: 640px) { .container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="hero">
+        <h1>API Center Discovery Hub</h1>
+        <p>Discover, test, and orchestrate MCP tools & A2A agents registered in Azure API Center — all exposed through Azure API Management.</p>
+    </div>
+    <div class="container">
+        <a class="card" href="chat.html">
+            <div class="card-accent mcp"></div>
+            <div class="card-body">
+                <h2>Discovery Chat</h2>
+                <p>Manually discover and invoke MCP tools and A2A agents from the APIC catalog. Select tools, send requests, and see raw protocol responses.</p>
+                <span class="card-badge badge-mcp">MCP + A2A</span>
+            </div>
+            <ul class="card-features">
+                <li>Browse MCP servers & A2A agents</li>
+                <li>Manual tool invocation with parameters</li>
+                <li>Raw JSON-RPC request/response view</li>
+                <li>Works directly from browser via APIM</li>
+            </ul>
+        </a>
+        <a class="card" href="https://orchestrator-app.graymeadow-01cd526d.westeurope.azurecontainerapps.io/" target="_blank">
+            <div class="card-accent llm"></div>
+            <div class="card-body">
+                <h2>LLM Orchestrator</h2>
+                <p>Ask natural-language questions and let an OpenAI LLM dynamically discover and invoke the right MCP tools, then report back with formatted results.</p>
+                <span class="card-badge badge-llm">AI-Powered</span>
+            </div>
+            <ul class="card-features">
+                <li>Natural language → automatic tool selection</li>
+                <li>OpenAI GPT-4o with function calling</li>
+                <li>Multi-step tool chaining</li>
+                <li>Full trace of MCP calls & results</li>
+            </ul>
+        </a>
+    </div>
+    <div class="footer">
+        <p>Powered by <a href="https://learn.microsoft.com/azure/api-center/" target="_blank">Azure API Center</a> · <a href="https://learn.microsoft.com/azure/api-management/" target="_blank">Azure API Management</a> · <a href="https://modelcontextprotocol.io" target="_blank">MCP Protocol</a></p>
+    </div>
+</body>
+</html>

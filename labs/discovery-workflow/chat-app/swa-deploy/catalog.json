@@ -1,0 +1,89 @@
+{
+  "generatedAt": "2026-02-24T19:29:46Z",
+  "apimGatewayUrl": "https://apim-discovery-c1.azure-api.net",
+  "apicServiceName": "apic-discovery-1",
+  "mcpEndpoints": [
+    {
+      "name": "Weather MCP",
+      "path": "weather-mcp",
+      "url": "https://apim-discovery-c1.azure-api.net/weather-mcp",
+      "tools": [
+        {
+          "name": "get_cities",
+          "description": "Get list of cities for a given country."
+        },
+        {
+          "name": "get_weather",
+          "description": "Get weather information for a given city."
+        }
+      ]
+    },
+    {
+      "name": "Product Catalog MCP",
+      "path": "catalog-mcp",
+      "url": "https://apim-discovery-c1.azure-api.net/catalog-mcp",
+      "tools": [
+        {
+          "name": "search_products",
+          "description": "Search products by name, category, or description. Returns matching products from the catalog."
+        },
+        {
+          "name": "get_product",
+          "description": "Get detailed information about a specific product by its ID (e.g. PROD-001)."
+        },
+        {
+          "name": "list_categories",
+          "description": "List all available product categories with product counts."
+        },
+        {
+          "name": "check_stock",
+          "description": "Check the stock availability for a specific product by its ID."
+        }
+      ]
+    }
+  ],
+  "a2aEndpoints": [
+    {
+      "name": "Title Generator A2A Agent",
+      "path": "title-agent",
+      "url": "https://apim-discovery-c1.azure-api.net/title-agent",
+      "skills": [
+        {
+          "id": "generate_title",
+          "name": "Generate Blog Title",
+          "description": "Generates a catchy, creative blog post title based on a topic",
+          "tags": [
+            "title",
+            "blog",
+            "writing"
+          ],
+          "examples": [
+            "Generate a title about AI",
+            "Give me a catchy title for cloud computing"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Summary Generator A2A Agent",
+      "path": "summary-agent",
+      "url": "https://apim-discovery-c1.azure-api.net/summary-agent",
+      "skills": [
+        {
+          "id": "generate_summary",
+          "name": "Generate Text Summary",
+          "description": "Generates a concise summary of provided text content",
+          "tags": [
+            "summary",
+            "text",
+            "writing"
+          ],
+          "examples": [
+            "Summarize this article",
+            "Give me a brief summary"
+          ]
+        }
+      ]
+    }
+  ]
+}
